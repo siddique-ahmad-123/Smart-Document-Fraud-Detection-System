@@ -1,0 +1,67 @@
+# ========================
+# Python
+# ========================
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.env
+*.log
+.ipynb_checkpoints/
+
+# ========================
+# Java / Maven
+# ========================
+backend/target/
+backend/.mvn/
+backend/*.iml
+*.class
+*.jar
+!backend/pom.xml
+
+# ========================
+# Angular / Node.js
+# ========================
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/.cache/
+
+# ========================
+# Docker
+# ========================
+*.log
+
+# ========================
+# IDE & Editor
+# ========================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
+
+# ========================
+# OS Files
+# ========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ========================
+# Uploads & Temp
+# ========================
+uploads/
+tmp/
+temp/

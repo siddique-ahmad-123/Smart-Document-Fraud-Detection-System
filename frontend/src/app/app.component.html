@@ -1,0 +1,199 @@
+<div class="app-container">
+  <!-- Header -->
+  <header class="header">
+    <div class="header-content">
+      <div class="logo">
+        <span class="logo-icon">🛡️</span>
+        <div>
+          <h1>Smart Document Fraud Detection</h1>
+          <p class="subtitle">AI-Powered Document Verification System</p>
+        </div>
+      </div>
+      <button class="btn-history" (click)="loadHistory()">
+        {{ showHistory ? '✕ Close' : '📋 History' }}
+      </button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- Input Section -->
+    <section class="input-section">
+      <div class="card">
+        <h2 class="card-title">📄 Analyze Document</h2>
+
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab" [class.active]="activeTab === 'text'" (click)="switchTab('text')">
+            ✏️ Text Input
+          </button>
+          <button class="tab" [class.active]="activeTab === 'file'" (click)="switchTab('file')">
+            📁 File Upload
+          </button>
+        </div>
+
+        <!-- Text Input -->
+        <div *ngIf="activeTab === 'text'" class="input-area">
+          <textarea
+            [(ngModel)]="textInput"
+            placeholder="Paste document text here for fraud analysis..."
+            rows="8"
+            class="text-input"
+          ></textarea>
+          <div class="char-count">{{ textInput.length }} characters</div>
+        </div>
+
+        <!-- File Upload -->
+        <div *ngIf="activeTab === 'file'" class="input-area">
+          <div class="file-upload-zone" (click)="fileInput.click()"
+               (dragover)="$event.preventDefault()"
+               (drop)="$event.preventDefault()">
+            <input
+              #fileInput
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp"
+              (change)="onFileSelected($event)"
+              hidden
+            >
+            <div *ngIf="!selectedFile" class="upload-placeholder">
+              <span class="upload-icon">📤</span>
+              <p>Click to upload or drag & drop</p>
+              <span class="upload-hint">PDF, PNG, JPG, TIFF, BMP (max 10MB)</span>
+            </div>
+            <div *ngIf="selectedFile" class="file-selected">
+              <span class="file-icon">📎</span>
+              <span class="file-name">{{ fileName }}</span>
+              <button class="btn-remove" (click)="removeFile(); $event.stopPropagation()">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Analyze Button -->
+        <button
+          class="btn-analyze"
+          (click)="analyze()"
+          [disabled]="isLoading"
+        >
+          <span *ngIf="!isLoading">🔍 Analyze Document</span>
+          <span *ngIf="isLoading" class="loading-text">
+            <span class="spinner"></span> Analyzing...
+          </span>
+        </button>
+
+        <!-- Error Message -->
+        <div *ngIf="errorMessage" class="error-message">
+          ⚠️ {{ errorMessage }}
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Section -->
+    <section *ngIf="result" class="results-section">
+      <div class="card results-card">
+        <h2 class="card-title">📊 Analysis Results</h2>
+
+        <div class="results-grid">
+          <!-- Score Gauge -->
+          <div class="score-container">
+            <div class="score-ring" [style.background]="getScoreGradient(result.score)">
+              <div class="score-inner">
+                <span class="score-value">{{ result.score }}</span>
+                <span class="score-label">/ 100</span>
+              </div>
+            </div>
+            <div class="fraud-status" [ngClass]="getRiskClass(result.risk)">
+              {{ result.risk }} Risk
+            </div>
+            <div class="fraud-badge" [class.fraud-true]="result.fraud" [class.fraud-false]="!result.fraud">
+              {{ result.fraud ? '⚠️ Fraud Detected' : '✅ Document Appears Clean' }}
+            </div>
+          </div>
+
+          <!-- Score Breakdown -->
+          <div class="breakdown">
+            <h3>Score Breakdown</h3>
+            <div class="breakdown-item">
+              <span class="breakdown-label">🔑 Keyword Detection</span>
+              <div class="breakdown-bar">
+                <div class="breakdown-fill" [style.width.%]="(result.details.keyword_score / 30) * 100"
+                     [style.background]="getScoreColor(result.details.keyword_score * 3.33)"></div>
+              </div>
+              <span class="breakdown-value">{{ result.details.keyword_score }}/30</span>
+            </div>
+            <div class="breakdown-item">
+              <span class="breakdown-label">📅 Date Validation</span>
+              <div class="breakdown-bar">
+                <div class="breakdown-fill" [style.width.%]="(result.details.date_score / 20) * 100"
+                     [style.background]="getScoreColor(result.details.date_score * 5)"></div>
+              </div>
+              <span class="breakdown-value">{{ result.details.date_score }}/20</span>
+            </div>
+            <div class="breakdown-item">
+              <span class="breakdown-label">🔢 Pattern Analysis</span>
+              <div class="breakdown-bar">
+                <div class="breakdown-fill" [style.width.%]="(result.details.pattern_score / 20) * 100"
+                     [style.background]="getScoreColor(result.details.pattern_score * 5)"></div>
+              </div>
+              <span class="breakdown-value">{{ result.details.pattern_score }}/20</span>
+            </div>
+            <div class="breakdown-item">
+              <span class="breakdown-label">👁️ OCR Consistency</span>
+              <div class="breakdown-bar">
+                <div class="breakdown-fill" [style.width.%]="(result.details.ocr_score / 30) * 100"
+                     [style.background]="getScoreColor(result.details.ocr_score * 3.33)"></div>
+              </div>
+              <span class="breakdown-value">{{ result.details.ocr_score }}/30</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reasons -->
+        <div class="reasons-section">
+          <h3>🔎 Detected Issues</h3>
+          <ul class="reasons-list">
+            <li *ngFor="let reason of result.reasons" class="reason-item">
+              <span class="reason-icon" [ngClass]="getRiskClass(result.risk)">●</span>
+              {{ reason }}
+            </li>
+          </ul>
+        </div>
+
+        <!-- Highlighted Text Preview -->
+        <div *ngIf="activeTab === 'text' && textInput && result.fraud" class="highlighted-text">
+          <h3>📝 Highlighted Text</h3>
+          <div class="text-preview" [innerHTML]="highlightSuspiciousWords(textInput)"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- History Section -->
+    <section *ngIf="showHistory" class="history-section">
+      <div class="card">
+        <h2 class="card-title">📋 Recent Analysis History</h2>
+        <div *ngIf="recentResults.length === 0" class="empty-state">
+          No analysis results yet.
+        </div>
+        <div class="history-list">
+          <div *ngFor="let record of recentResults" class="history-item">
+            <div class="history-meta">
+              <span class="history-type">{{ record.fileName ? '📁 ' + record.fileName : '✏️ Text Input' }}</span>
+              <span class="history-date">{{ record.analyzedAt | date:'medium' }}</span>
+            </div>
+            <div class="history-result">
+              <span class="history-score" [style.color]="getScoreColor(record.score)">
+                Score: {{ record.score }}
+              </span>
+              <span class="fraud-badge-small" [ngClass]="getRiskClass(record.risk)">
+                {{ record.risk }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>Smart Document Fraud Detection System &mdash; Portfolio Project</p>
+  </footer>
+</div>

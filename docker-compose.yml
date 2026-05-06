@@ -1,0 +1,41 @@
+services:
+  # Python ML Service
+  ml-service:
+    build: ./ml-service
+    container_name: fraud-ml-service
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Spring Boot Backend
+  backend:
+    build: ./backend
+    container_name: fraud-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - ML_SERVICE_URL=http://ml-service:5000
+      - SPRING_DATASOURCE_URL=jdbc:h2:mem:frauddb
+      - SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.h2.Driver
+      - SPRING_DATASOURCE_USERNAME=sa
+      - SPRING_DATASOURCE_PASSWORD=
+      - SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT=
+    depends_on:
+      ml-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Angular Frontend (Nginx)
+  frontend:
+    build: ./frontend
+    container_name: fraud-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
